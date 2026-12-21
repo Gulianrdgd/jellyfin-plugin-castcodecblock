@@ -2,6 +2,14 @@
   {
     "versions": [
       {
+        "version": "1.2.0.0",
+        "changelog": "Set a 1-second HLS segment length for cast clients, so remuxed streams stay in step after seeking; optional direct play of H.264/AAC MKV",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/Gulianrdgd/jellyfin-plugin-castcodecblock/releases/download/v1.2.0.0/castcodecblock_1.2.0.0.zip",
+        "checksum": "b69cece3f54acd97802c1ecd563115ed",
+        "timestamp": "2026-12-21T09:25:19Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "Initial release",
         "targetAbi": "10.11.0.0",
