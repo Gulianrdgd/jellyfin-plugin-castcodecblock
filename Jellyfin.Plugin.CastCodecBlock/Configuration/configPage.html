@@ -25,6 +25,18 @@
                         <input id="BlockedVideoCodecs" type="text" is="emby-input" />
                         <div class="fieldDescription">Comma separated, e.g. hevc,h265,av1. These get transcoded for the clients above.</div>
                     </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="SegmentLengthSeconds">HLS segment length (seconds)</label>
+                        <input id="SegmentLengthSeconds" type="number" min="0" max="10" step="1" is="emby-input" />
+                        <div class="fieldDescription">1 keeps remuxed streams in step with the playlist after seeking or resuming. 0 leaves the server default.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="DirectPlayMkv" type="checkbox" is="emby-checkbox" />
+                            <span>Direct play MKV (H.264 + AAC)</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Sends the original file instead of remuxing it to HLS. Not officially supported by Chromecast: turn off if these files fail to play.</div>
+                    </div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span>Save</span>
@@ -43,6 +55,8 @@
                         document.querySelector('#Enabled').checked = config.Enabled;
                         document.querySelector('#ClientNames').value = config.ClientNames;
                         document.querySelector('#BlockedVideoCodecs').value = config.BlockedVideoCodecs;
+                        document.querySelector('#SegmentLengthSeconds').value = config.SegmentLengthSeconds;
+                        document.querySelector('#DirectPlayMkv').checked = config.DirectPlayMkv;
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -54,6 +68,8 @@
                         config.Enabled = document.querySelector('#Enabled').checked;
                         config.ClientNames = document.querySelector('#ClientNames').value;
                         config.BlockedVideoCodecs = document.querySelector('#BlockedVideoCodecs').value;
+                        config.SegmentLengthSeconds = parseInt(document.querySelector('#SegmentLengthSeconds').value, 10) || 0;
+                        config.DirectPlayMkv = document.querySelector('#DirectPlayMkv').checked;
                         ApiClient.updatePluginConfiguration(CastCodecBlockConfig.pluginUniqueId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);
                         });

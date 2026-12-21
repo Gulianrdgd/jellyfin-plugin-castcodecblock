@@ -1,3 +1,4 @@
+using Jellyfin.Data.Enums;
 using MediaBrowser.Model.Dlna;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Logging;
@@ -9,6 +10,8 @@ namespace Jellyfin.Plugin.CastCodecBlock;
 /// (PlaybackInfo, OpenLiveStream) from a matching client, removes blocked video codecs
 /// from its direct play and transcoding profiles. The server then can't direct play
 /// or stream-copy those codecs and transcodes to something else (H.264).
+/// Also sets the HLS segment length, which keeps remuxed segments in step with the playlist,
+/// and can allow direct play of H.264/AAC in MKV.
 /// </summary>
 public class DeviceProfileFilter : IAsyncActionFilter
 {
@@ -72,12 +75,59 @@ public class DeviceProfileFilter : IAsyncActionFilter
             return;
         }
 
-        var blocked = Split(config.BlockedVideoCodecs);
-        if (blocked.Length == 0)
+        if (config.SegmentLengthSeconds > 0)
         {
-            return;
+            SetSegmentLength(profile, config.SegmentLengthSeconds, client);
         }
 
+        if (config.DirectPlayMkv)
+        {
+            AllowMkv(profile, client);
+        }
+
+        var blocked = Split(config.BlockedVideoCodecs);
+        if (blocked.Length > 0)
+        {
+            RemoveCodecs(profile, blocked, client);
+        }
+    }
+
+    private void SetSegmentLength(DeviceProfile profile, int seconds, string client)
+    {
+        foreach (var tp in profile.TranscodingProfiles)
+        {
+            if (tp.Type == DlnaProfileType.Video && tp.Protocol == MediaStreamProtocol.hls)
+            {
+                tp.SegmentLength = seconds;
+            }
+        }
+
+        _logger.LogInformation(
+            "Cast Codec Block: set HLS segment length to {Seconds}s for client {Client}",
+            seconds,
+            client);
+    }
+
+    private void AllowMkv(DeviceProfile profile, string client)
+    {
+        // The client's own codec profiles (level, resolution, audio channels) still apply.
+        profile.DirectPlayProfiles =
+        [
+            .. profile.DirectPlayProfiles,
+            new DirectPlayProfile
+            {
+                Type = DlnaProfileType.Video,
+                Container = "mkv",
+                VideoCodec = "h264",
+                AudioCodec = "aac"
+            }
+        ];
+
+        _logger.LogInformation("Cast Codec Block: allowed direct play of H.264/AAC MKV for client {Client}", client);
+    }
+
+    private void RemoveCodecs(DeviceProfile profile, string[] blocked, string client)
+    {
         // Direct play: remove codec; if nothing is left, drop the profile
         // (an empty VideoCodec means "any codec" in Jellyfin).
         profile.DirectPlayProfiles = profile.DirectPlayProfiles

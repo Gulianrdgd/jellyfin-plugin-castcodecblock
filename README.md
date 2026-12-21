@@ -10,6 +10,10 @@ An MVC action filter runs before API actions. When the request body carries a `D
 
 The Jellyfin cast receiver identifies itself as `Chromecast`.
 
+It also sets the HLS segment length for those clients (default 1 second, 0 = server default). Remuxed video can only be cut at keyframes, and after a seek or resume Jellyfin's playlist and ffmpeg pick different ones ([jellyfin#17966](https://github.com/jellyfin/jellyfin/issues/17966)), which stalls playback. At 1 second both cut at practically every keyframe. Transcoded streams get 1-second segments too, which costs a little compression efficiency.
+
+Optionally (off by default) it lets those clients direct play MKV files with H.264 and AAC. The cast receiver only announces MP4 and WebM, so MKV is normally remuxed to HLS, where a Chromecast holds at most 30 MiB of H.264 and stalls on large segments. Google does not list MKV as supported, so test it on your device.
+
 ## Install
 
 Add this repository in Jellyfin under Dashboard → Plugins → Repositories:
