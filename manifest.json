@@ -2,6 +2,14 @@
   {
     "versions": [
       {
+        "version": "1.4.1.0",
+        "changelog": "Subtitles stay in step when only the sound or container is converted: ffmpeg now cuts at exactly the times in the playlist",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Gulianrdgd/jellyfin-plugin-castcodecblock/releases/download/v1.4.1.0/castcodecblock_1.4.1.0.zip",
+        "checksum": "e5d56a72b1acaa3eedfe7486d563ab28",
+        "timestamp": "2026-12-26T21:02:31Z"
+      },
+      {
         "version": "1.2.0.0",
         "changelog": "Set a 1-second HLS segment length for cast clients, so remuxed streams stay in step after seeking; optional direct play of H.264/AAC MKV",
         "targetAbi": "10.11.0.0",
