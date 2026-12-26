@@ -1,6 +1,6 @@
 # Cast Codec Block
 
-Jellyfin 10.11 plugin that removes selected video codecs (default `hevc,h265`) from the device profile of selected clients (default `Chromecast`). The server then can't direct play or stream-copy those codecs to that client and transcodes them to H.264 instead, at whatever bitrate you allow.
+Jellyfin 12.4 plugin that removes selected video codecs (default `hevc,h265`) from the device profile of selected clients (default `Chromecast`). The server then can't direct play or stream-copy those codecs to that client and transcodes them to H.264 instead, at whatever bitrate you allow.
 
 Why: some HEVC encodes turn into green smearing when cast, even on a Chromecast Ultra, while the same file plays fine in the app. Lowering the cast bitrate also forces a transcode, but caps quality for every file. This only affects the codecs and clients you list.
 
@@ -10,7 +10,11 @@ An MVC action filter runs before API actions. When the request body carries a `D
 
 The Jellyfin cast receiver identifies itself as `Chromecast`.
 
-It also sets the HLS segment length for those clients (default 1 second, 0 = server default). Remuxed video can only be cut at keyframes, and after a seek or resume Jellyfin's playlist and ffmpeg pick different ones ([jellyfin#17966](https://github.com/jellyfin/jellyfin/issues/17966)), which stalls playback. At 1 second both cut at practically every keyframe. Transcoded streams get 1-second segments too, which costs a little compression efficiency.
+By default the codec block covers everyone who casts. "Block codecs only for" limits it to a list of user names or device IDs. Every receiver reports the device name "Google Cast", so use the device ID to pick one Chromecast; the log shows it when someone casts. This setting only limits the codec block, not the options below.
+
+It also sets the HLS segment length for those clients (default 1 second, 0 = server default). Remuxed video can only be cut at keyframes, and after a seek or resume Jellyfin's playlist and ffmpeg pick different ones ([jellyfin#17966](https://github.com/jellyfin/jellyfin/issues/17966)), which stalls playback. At 1 second they differ less, but some files still drift. Transcoded streams get 1-second segments too, which costs a little compression efficiency.
+
+"Keep subtitles in step" (default on) fixes that drift. Jellyfin makes the playlist from the keyframes in the file's index; ffmpeg cuts at the keyframes it meets, counted from where it started. If the index leaves some out, or after a seek, the playlist no longer matches the segments and subtitles run early. The plugin wraps Jellyfin's transcode manager and has ffmpeg cut at the playlist's own times, the same approach as [jellyfin#18383](https://github.com/jellyfin/jellyfin/pull/18383). If the command or file is not what it expects, Jellyfin's own command is used. It applies to every client by default, because apps like Streamyfin cast under their own name; it can be limited to the client names above.
 
 Optionally (off by default) it lets those clients direct play MKV files with H.264 and AAC. The cast receiver only announces MP4 and WebM, so MKV is normally remuxed to HLS, where a Chromecast holds at most 30 MiB of H.264 and stalls on large segments. Google does not list MKV as supported, so test it on your device.
 

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Jellyfin.Data.Enums;
 using MediaBrowser.Model.Dlna;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -15,7 +16,8 @@ namespace Jellyfin.Plugin.CastCodecBlock;
 /// </summary>
 public class DeviceProfileFilter : IAsyncActionFilter
 {
-    private const string ClientClaim = "Jellyfin-Client";
+    internal const string ClientClaim = "Jellyfin-Client";
+    private const string DeviceIdClaim = "Jellyfin-DeviceId";
     private readonly ILogger<DeviceProfileFilter> _logger;
 
     public DeviceProfileFilter(ILogger<DeviceProfileFilter> logger)
@@ -68,9 +70,7 @@ public class DeviceProfileFilter : IAsyncActionFilter
         }
 
         var client = context.HttpContext.User.FindFirst(ClientClaim)?.Value;
-        var clients = Split(config.ClientNames);
-        if (string.IsNullOrEmpty(client)
-            || !clients.Any(c => client.Contains(c, StringComparison.OrdinalIgnoreCase)))
+        if (client is null || !ClientMatches(config.ClientNames, client))
         {
             return;
         }
@@ -86,10 +86,37 @@ public class DeviceProfileFilter : IAsyncActionFilter
         }
 
         var blocked = Split(config.BlockedVideoCodecs);
-        if (blocked.Length > 0)
+        if (blocked.Length == 0)
+        {
+            return;
+        }
+
+        var user = context.HttpContext.User.FindFirst(ClaimTypes.Name)?.Value;
+        var deviceId = context.HttpContext.User.FindFirst(DeviceIdClaim)?.Value;
+        if (BlockApplies(config.BlockOnlyFor, user, deviceId))
         {
             RemoveCodecs(profile, blocked, client);
         }
+
+        _logger.LogInformation(
+            "Cast Codec Block: codec block {State} for user {User}, device ID {DeviceId}",
+            BlockApplies(config.BlockOnlyFor, user, deviceId) ? "applied" : "skipped",
+            user,
+            deviceId);
+    }
+
+    /// <summary>Whether a client is one of the configured ones.</summary>
+    public static bool ClientMatches(string? clientNames, string? client) =>
+        !string.IsNullOrEmpty(client)
+        && Split(clientNames).Any(c => client.Contains(c, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether the codec block covers this user or device. An empty list covers everyone.</summary>
+    public static bool BlockApplies(string? onlyFor, string? user, string? deviceId)
+    {
+        var entries = Split(onlyFor);
+        return entries.Length == 0
+            || entries.Contains(user, StringComparer.OrdinalIgnoreCase)
+            || entries.Contains(deviceId, StringComparer.OrdinalIgnoreCase);
     }
 
     private void SetSegmentLength(DeviceProfile profile, int seconds, string client)

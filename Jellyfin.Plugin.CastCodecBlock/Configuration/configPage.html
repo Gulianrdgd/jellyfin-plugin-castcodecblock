@@ -26,9 +26,14 @@
                         <div class="fieldDescription">Comma separated, e.g. hevc,h265,av1. These get transcoded for the clients above.</div>
                     </div>
                     <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="BlockOnlyFor">Block codecs only for</label>
+                        <input id="BlockOnlyFor" type="text" is="emby-input" />
+                        <div class="fieldDescription">Comma separated user names or device IDs. Empty = everyone. The server log shows the device ID when someone casts.</div>
+                    </div>
+                    <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="SegmentLengthSeconds">HLS segment length (seconds)</label>
                         <input id="SegmentLengthSeconds" type="number" min="0" max="10" step="1" is="emby-input" />
-                        <div class="fieldDescription">1 keeps remuxed streams in step with the playlist after seeking or resuming. 0 leaves the server default.</div>
+                        <div class="fieldDescription">Length of the pieces a stream is sent in. 0 leaves the server default.</div>
                     </div>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -36,6 +41,20 @@
                             <span>Direct play MKV (H.264 + AAC)</span>
                         </label>
                         <div class="fieldDescription checkboxFieldDescription">Sends the original file instead of remuxing it to HLS. Not officially supported by Chromecast: turn off if these files fail to play.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="AlignSegments" type="checkbox" is="emby-checkbox" />
+                            <span>Keep subtitles in step</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Cuts the video at exactly the times in the playlist when only the sound or the container is converted. Turn off if such films fail to play.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="AlignForAllClients" type="checkbox" is="emby-checkbox" />
+                            <span>Keep subtitles in step for every client</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Also for browsers and apps, not only the client names above.</div>
                     </div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
@@ -55,8 +74,11 @@
                         document.querySelector('#Enabled').checked = config.Enabled;
                         document.querySelector('#ClientNames').value = config.ClientNames;
                         document.querySelector('#BlockedVideoCodecs').value = config.BlockedVideoCodecs;
+                        document.querySelector('#BlockOnlyFor').value = config.BlockOnlyFor || '';
                         document.querySelector('#SegmentLengthSeconds').value = config.SegmentLengthSeconds;
                         document.querySelector('#DirectPlayMkv').checked = config.DirectPlayMkv;
+                        document.querySelector('#AlignSegments').checked = config.AlignSegments;
+                        document.querySelector('#AlignForAllClients').checked = config.AlignForAllClients;
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -68,8 +90,11 @@
                         config.Enabled = document.querySelector('#Enabled').checked;
                         config.ClientNames = document.querySelector('#ClientNames').value;
                         config.BlockedVideoCodecs = document.querySelector('#BlockedVideoCodecs').value;
+                        config.BlockOnlyFor = document.querySelector('#BlockOnlyFor').value;
                         config.SegmentLengthSeconds = parseInt(document.querySelector('#SegmentLengthSeconds').value, 10) || 0;
                         config.DirectPlayMkv = document.querySelector('#DirectPlayMkv').checked;
+                        config.AlignSegments = document.querySelector('#AlignSegments').checked;
+                        config.AlignForAllClients = document.querySelector('#AlignForAllClients').checked;
                         ApiClient.updatePluginConfiguration(CastCodecBlockConfig.pluginUniqueId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);
                         });
