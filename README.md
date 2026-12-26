@@ -18,6 +18,8 @@ It also sets the HLS segment length for those clients (default 1 second, 0 = ser
 
 Optionally (off by default) it lets those clients direct play MKV files with H.264 and AAC. The cast receiver only announces MP4 and WebM, so MKV is normally remuxed to HLS, where a Chromecast holds at most 30 MiB of H.264 and stalls on large segments. Google does not list MKV as supported, so test it on your device.
 
+**HDR films (`PreferOriginalHdr`, on by default).** For HDR video, Jellyfin's HLS menu lists the original and an SDR transcode with the same bandwidth, and some TVs pick the transcode. If a client in `ClientNames` announces support for the film's HDR type, the plugin only offers the original. It also removes the Dolby Vision label (`SUPPLEMENTAL-CODECS`) when the client didn't announce Dolby Vision, because Jellyfin then sends the video without it. If the client asks for the same film again within a minute, it gets the full menu. Tested with one 4K HDR10+/Dolby Vision film on one Titan OS TV.
+
 ## Install
 
 Add this repository in Jellyfin under Dashboard → Plugins → Repositories:

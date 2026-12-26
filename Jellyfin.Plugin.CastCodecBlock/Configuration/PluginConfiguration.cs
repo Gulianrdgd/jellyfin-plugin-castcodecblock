@@ -48,5 +48,11 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public bool AlignForAllClients { get; set; } = true;
 
+    /// <summary>
+    /// When a client in ClientNames says it can play HDR, don't offer it the SDR transcode next to the original.
+    /// Meant as a bridge until the cast receiver prefers HDR by itself.
+    /// </summary>
+    public bool PreferOriginalHdr { get; set; } = true;
+
     public bool Enabled { get; set; } = true;
 }
