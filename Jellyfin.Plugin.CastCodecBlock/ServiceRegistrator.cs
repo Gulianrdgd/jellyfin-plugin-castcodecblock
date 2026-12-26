@@ -14,6 +14,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.Configure<MvcOptions>(o => o.Filters.AddService<DeviceProfileFilter>());
         serviceCollection.AddScoped<HdrMenuFilter>();
         serviceCollection.Configure<MvcOptions>(o => o.Filters.AddService<HdrMenuFilter>());
+        serviceCollection.AddScoped<SeparateAudioFilter>();
+        serviceCollection.Configure<MvcOptions>(o => o.Filters.AddService<SeparateAudioFilter>());
         WrapTranscodeManager(serviceCollection);
     }
 

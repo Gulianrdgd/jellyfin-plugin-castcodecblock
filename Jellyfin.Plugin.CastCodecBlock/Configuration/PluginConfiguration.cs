@@ -54,5 +54,11 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public bool PreferOriginalHdr { get; set; } = true;
 
+    /// <summary>
+    /// Send Dolby Digital (Plus) sound unconverted in its own segments to clients in ClientNames that announce it.
+    /// Off by default: only tried briefly on one TV. Needs AlignSegments.
+    /// </summary>
+    public bool SeparateDolbyAudio { get; set; }
+
     public bool Enabled { get; set; } = true;
 }

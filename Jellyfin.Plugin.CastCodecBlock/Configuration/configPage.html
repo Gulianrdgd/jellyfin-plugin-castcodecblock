@@ -63,6 +63,13 @@
                         </label>
                         <div class="fieldDescription checkboxFieldDescription">For the clients above, if they say they can play HDR. Otherwise some TVs pick a converted version. Turn off if HDR films fail to play.</div>
                     </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="SeparateDolbyAudio" type="checkbox" is="emby-checkbox" />
+                            <span>Send the original Dolby sound (experimental)</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">For the clients above, if they say they can play Dolby Digital (Plus). Otherwise they get stereo AAC. Needs the aligned segments. Turn off if films fail to play or have no sound.</div>
+                    </div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span>Save</span>
@@ -87,6 +94,7 @@
                         document.querySelector('#AlignSegments').checked = config.AlignSegments;
                         document.querySelector('#AlignForAllClients').checked = config.AlignForAllClients;
                         document.querySelector('#PreferOriginalHdr').checked = config.PreferOriginalHdr;
+                        document.querySelector('#SeparateDolbyAudio').checked = config.SeparateDolbyAudio;
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -104,6 +112,7 @@
                         config.AlignSegments = document.querySelector('#AlignSegments').checked;
                         config.AlignForAllClients = document.querySelector('#AlignForAllClients').checked;
                         config.PreferOriginalHdr = document.querySelector('#PreferOriginalHdr').checked;
+                        config.SeparateDolbyAudio = document.querySelector('#SeparateDolbyAudio').checked;
                         ApiClient.updatePluginConfiguration(CastCodecBlockConfig.pluginUniqueId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);
                         });

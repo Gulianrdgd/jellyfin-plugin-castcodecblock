@@ -1,4 +1,5 @@
 using System.Globalization;
+using Jellyfin.MediaEncoding.Keyframes;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.MediaEncoding;
@@ -53,14 +54,23 @@ public sealed class AligningTranscodeManager : ITranscodeManager
         CancellationTokenSource cancellationTokenSource,
         string? workingDirectory = null)
     {
+        var sound = transcodingJobType == TranscodingJobType.Hls ? SeparateAudio.Find(state.Request.PlaySessionId) : null;
+        var soundIsSeparate = false;
         try
         {
-            commandLineArguments = Align(state, commandLineArguments, transcodingJobType);
+            commandLineArguments = Align(state, commandLineArguments, transcodingJobType, sound, out soundIsSeparate);
         }
         catch (Exception ex)
         {
             // Never break playback because of this plugin.
             _logger.LogError(ex, "Cast Codec Block: could not align the segments, using Jellyfin's own command");
+        }
+
+        if (sound is not null && !soundIsSeparate)
+        {
+            // The TV was promised separate sound, so this playback will fail. The next one gets the usual menu.
+            SeparateAudio.MarkFailed(sound.MediaSourceId);
+            _logger.LogWarning("Cast Codec Block: could not separate the sound, not trying this file again until a restart");
         }
 
         return _inner.StartFfMpeg(
@@ -99,8 +109,22 @@ public sealed class AligningTranscodeManager : ITranscodeManager
     public ValueTask<IDisposable> LockAsync(string outputPath, CancellationToken cancellationToken)
         => _inner.LockAsync(outputPath, cancellationToken);
 
-    private string Align(StreamState state, string command, TranscodingJobType type)
+    /// <summary>Whether Jellyfin has the keyframes of a file. Without these the playlist is an even grid that has nothing to do with them.</summary>
+    internal static KeyframeData? GetKeyframes(IKeyframeRepository keyframes, IServerConfigurationManager serverConfig, string? path, string? mediaSourceId)
     {
+        var extension = Path.GetExtension(path)?.TrimStart('.');
+        return !string.IsNullOrEmpty(extension)
+            && serverConfig.GetEncodingOptions().AllowOnDemandMetadataBasedKeyframeExtractionForExtensions
+                .Any(e => string.Equals(e.TrimStart('.'), extension, StringComparison.OrdinalIgnoreCase))
+            && Guid.TryParse(mediaSourceId, out var id)
+            && keyframes.GetKeyframeData(id).FirstOrDefault() is { KeyframeTicks.Count: > 0 } data
+                ? data
+                : null;
+    }
+
+    private string Align(StreamState state, string command, TranscodingJobType type, SeparateAudioStream? sound, out bool soundIsSeparate)
+    {
+        soundIsSeparate = false;
         var config = Plugin.Instance?.Configuration;
         if (config is null
             || !config.Enabled
@@ -127,13 +151,7 @@ public sealed class AligningTranscodeManager : ITranscodeManager
             return Keep(command, "copied Dolby audio can't be used with this");
         }
 
-        // Without these the playlist is an even grid that has nothing to do with keyframes
-        var extension = Path.GetExtension(state.MediaPath)?.TrimStart('.');
-        if (string.IsNullOrEmpty(extension)
-            || !_serverConfig.GetEncodingOptions().AllowOnDemandMetadataBasedKeyframeExtractionForExtensions
-                .Any(e => string.Equals(e.TrimStart('.'), extension, StringComparison.OrdinalIgnoreCase))
-            || !Guid.TryParse(state.Request.MediaSourceId, out var id)
-            || _keyframes.GetKeyframeData(id).FirstOrDefault() is not { KeyframeTicks.Count: > 0 } data)
+        if (GetKeyframes(_keyframes, _serverConfig, state.MediaPath, state.Request.MediaSourceId) is not { } data)
         {
             return Keep(command, "there is no keyframe data for this file");
         }
@@ -150,13 +168,23 @@ public sealed class AligningTranscodeManager : ITranscodeManager
             return Keep(command, reason);
         }
 
+        if (sound is not null && SeparateAudio.GetCodecName(state.AudioStream?.Codec) is not null && SeparateAudio.Split(result) is { } split)
+        {
+            result = split;
+            var pattern = SeparateAudio.GetPattern(result.SegmentPattern);
+            DeleteSegmentsFrom(pattern, result.FirstSegment);
+            sound.SetOutput(pattern, result.FirstSegment);
+            soundIsSeparate = true;
+        }
+
         DeleteSegmentsFrom(result.SegmentPattern, result.FirstSegment);
         state.Request.StartTimeTicks = result.StartTicks;
         _logger.LogInformation(
-            "Cast Codec Block: segments cut at the playlist's own times, from segment {Segment} at {Start} for client {Client}",
+            "Cast Codec Block: segments cut at the playlist's own times, from segment {Segment} at {Start} for client {Client}, sound {Sound}",
             result.FirstSegment,
             TimeSpan.FromTicks(result.StartTicks),
-            client);
+            client,
+            soundIsSeparate ? "separate and original" : "with the video");
         return result.Arguments;
     }
 
