@@ -2,6 +2,14 @@
   {
     "versions": [
       {
+        "version": "1.5.1.0",
+        "changelog": "Cast clients that can play HDR are only offered the original of HDR films, without a Dolby Vision label the video doesn't have",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Gulianrdgd/jellyfin-plugin-castcodecblock/releases/download/v1.5.1.0/castcodecblock_1.5.1.0.zip",
+        "checksum": "65ab1d09fe2bd91b4eb48f22558e624c",
+        "timestamp": "2026-12-26T22:04:06Z"
+      },
+      {
         "version": "1.4.1.0",
         "changelog": "Subtitles stay in step when only the sound or container is converted: ffmpeg now cuts at exactly the times in the playlist",
         "targetAbi": "12.4.0.0",
